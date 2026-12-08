@@ -1,0 +1,12 @@
+import type { ReactNode } from "react";
+import { AlertCircle, RefreshCw, Search } from "lucide-react";
+export function PageTitle({ eyebrow, title, subtitle, action }: {eyebrow?:string;title:string;subtitle?:string;action?:ReactNode}) {
+ return <div className="page-title"><div>{eyebrow && <div className="eyebrow">{eyebrow}</div>}<h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{action && <div className="page-action">{action}</div>}</div>;
+}
+export function Button({children,onClick,variant="primary",disabled=false}: {children:ReactNode;onClick?:()=>void;variant?:"primary"|"secondary"|"ghost";disabled?:boolean}) { return <button className={`button ${variant}`} onClick={onClick} disabled={disabled}>{children}</button>; }
+export function Card({children,className=""}:{children:ReactNode;className?:string}) { return <section className={`card ${className}`}>{children}</section>; }
+export function LoadingState(){return <div className="state-box"><span className="spinner"/><p>Loading data…</p></div>}
+export function ErrorState({message,onRetry}:{message:string;onRetry:()=>void}){return <div className="state-box error-state"><AlertCircle size={22}/><strong>Unable to load this data</strong><p>{message}</p><button className="button secondary" onClick={onRetry}><RefreshCw size={15}/> Retry</button></div>}
+export function EmptyState({title="No records found",description="Data will appear here when it is available."}:{title?:string;description?:string}){return <div className="state-box"><Search size={24}/><strong>{title}</strong><p>{description}</p></div>}
+export function StatusPill({value}:{value:unknown}) { const text=String(value ?? "unknown"); const cls=/critical|rejected|expired|failed|high/i.test(text)?"danger":/pending|medium|proposed|review/i.test(text)?"warning":/approved|active|received|completed|healthy/i.test(text)?"success":"neutral"; return <span className={`status-pill ${cls}`}>{text.replaceAll("_"," ")}</span>; }
+export function MetricCard({label,value,detail,icon:Icon,tone="teal"}:{label:string;value:string|number;detail:string;icon:any;tone?:string}) { return <div className="metric-card"><div className="metric-top"><span>{label}</span><span className={`metric-icon ${tone}`}><Icon size={19}/></span></div><div className="metric-value">{value}</div><div className="metric-detail">{detail}</div></div>; }

@@ -1,0 +1,7 @@
+import { Bell, Menu, Search, CircleHelp } from "lucide-react";
+import { useLocation } from "react-router-dom";
+const titles: Record<string,string> = {"/":"Overview","/facilities":"Facilities","/medicines":"Medicine catalogue","/inventory":"Inventory management","/consumption":"Consumption","/forecasting":"Demand forecasting","/expiry":"Expiry intelligence","/redistribution":"Smart redistribution","/decision":"Decision intelligence","/simulations":"Scenario simulations","/procurement":"Procurement","/suppliers":"Suppliers","/analytics":"Analytics","/alerts":"Alerts"};
+export default function Header({ onMenu }: { onMenu: () => void }) {
+ const { pathname } = useLocation();
+ return <header className="topbar"><button className="icon-button menu-toggle" onClick={onMenu}><Menu size={20}/></button><div className="breadcrumbs"><span>Workspace</span><b>/</b><strong>{titles[pathname] || "MediNexus AI"}</strong></div><div className="top-actions"><div className="top-search"><Search size={16}/><input placeholder="Search workspace…" aria-label="Search workspace"/></div><button className="icon-button" title="Help"><CircleHelp size={19}/></button><button className="icon-button notification-button" title="Notifications"><Bell size={19}/><i/></button></div></header>;
+}

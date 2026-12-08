@@ -1,0 +1,31 @@
+from fastapi import APIRouter, Depends, HTTPException
+from app.core.permissions import get_current_profile, NETWORK_ADMIN, assert_facility_access
+from app.schemas.common import SimulationRequest
+from app.services.repository import Repository
+from app.engines.forecasting import inventory_metrics
+
+router = APIRouter(prefix="/simulations", tags=["What-if Simulations"])
+
+@router.post("")
+def run_simulation(payload: SimulationRequest, profile: dict = Depends(get_current_profile)):
+    if payload.facility_id:
+        assert_facility_access(profile, payload.facility_id)
+    elif profile["role"] != NETWORK_ADMIN:
+        raise HTTPException(status_code=422, detail="facility_id is required")
+    snapshot = payload.model_dump(mode="json")
+    result = {
+        "scenario": snapshot,
+        "status": "simulated_only",
+        "note": "No live inventory rows are modified by this endpoint.",
+        "demand_adjusted": None,
+    }
+    record = Repository("simulation_runs").insert({
+        "scenario_name": payload.scenario_name,
+        "scenario_type": payload.scenario_type,
+        "input_snapshot": snapshot,
+        "results": result,
+        "status": "completed",
+        "created_by": profile["id"],
+        "completed_at": __import__("datetime").datetime.now(__import__("datetime").timezone.utc).isoformat(),
+    })
+    return {"result": result, "record": record}
