@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     FORECAST_DEFAULT_HORIZON: int = 14
     FORECAST_HISTORY_DAYS: int = 90
     MAX_SIMULATION_HORIZON: int = 90
+    DEMO_MODE_ENABLED: bool = False
+    DEMO_TOKEN_SECRET: str = ""
+    DEMO_TOKEN_TTL_SECONDS: int = 7200
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",
         env_file_encoding="utf-8",

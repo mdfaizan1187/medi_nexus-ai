@@ -1,6 +1,8 @@
 import axios from "axios";
 import { supabase } from "../lib/supabase";
 
+export const DEMO_TOKEN_KEY = "medinexus_demo_token";
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api/v1",
   timeout: 20000,
@@ -8,6 +10,12 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async config => {
+  const demoToken = sessionStorage.getItem(DEMO_TOKEN_KEY);
+  if (demoToken) {
+    config.headers.Authorization = `Bearer ${demoToken}`;
+    return config;
+  }
+
   const { data } = supabase ? await supabase.auth.getSession() : { data: { session: null } };
   const token = data.session?.access_token;
   if (token) config.headers.Authorization = `Bearer ${token}`;

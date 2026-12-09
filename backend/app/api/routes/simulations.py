@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.core.permissions import get_current_profile, NETWORK_ADMIN, assert_facility_access
 from app.schemas.common import SimulationRequest
 from app.services.repository import Repository
-from app.engines.forecasting import inventory_metrics
 
 router = APIRouter(prefix="/simulations", tags=["What-if Simulations"])
 
@@ -19,6 +18,19 @@ def run_simulation(payload: SimulationRequest, profile: dict = Depends(get_curre
         "note": "No live inventory rows are modified by this endpoint.",
         "demand_adjusted": None,
     }
+    if profile["role"] == "demo_viewer":
+        if not payload.facility_id or not payload.medicine_id:
+            raise HTTPException(
+                status_code=422,
+                detail="A facility and medicine are required for demo simulations.",
+            )
+        return {
+            "result": result,
+            "record": None,
+            "demo": True,
+            "message": "Simulation completed without saving a database record.",
+        }
+
     record = Repository("simulation_runs").insert({
         "scenario_name": payload.scenario_name,
         "scenario_type": payload.scenario_type,

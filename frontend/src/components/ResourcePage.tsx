@@ -84,6 +84,7 @@ export default function ResourcePage({
     const assignedFacility = profile?.facility_id;
 
     const isNetworkAdmin = role === "network_admin";
+    const canSelectFacility = isNetworkAdmin || role === "demo_viewer";
 
     const requiresFacility = ([
         endpoints.inventory,
@@ -105,7 +106,7 @@ export default function ResourcePage({
         let active = true;
 
         async function loadOptions() {
-            const shouldLoadFacilities = requiresFacility && isNetworkAdmin;
+            const shouldLoadFacilities = requiresFacility && canSelectFacility;
             const shouldLoadMedicines = requiresMedicine;
 
             if (!shouldLoadFacilities && !shouldLoadMedicines) return;
@@ -173,7 +174,7 @@ export default function ResourcePage({
         return () => {
             active = false;
         };
-    }, [requiresFacility, requiresMedicine, isNetworkAdmin]);
+    }, [requiresFacility, requiresMedicine, canSelectFacility]);
 
     // Load resource data with the query parameters required by the backend.
     const load = useCallback(async () => {
@@ -184,7 +185,7 @@ export default function ResourcePage({
             const params: Record<string, string | number> = {};
 
             if (requiresFacility) {
-                const facilityId = isNetworkAdmin
+                const facilityId = canSelectFacility
                     ? selectedFacility
                     : assignedFacility;
 
@@ -226,7 +227,7 @@ export default function ResourcePage({
         endpoint,
         requiresFacility,
         requiresMedicine,
-        isNetworkAdmin,
+        canSelectFacility,
         selectedFacility,
         selectedMedicine,
         assignedFacility,
@@ -235,8 +236,8 @@ export default function ResourcePage({
     useEffect(() => {
         if (optionsLoading) return;
 
-        if (requiresFacility && isNetworkAdmin && !selectedFacility) return;
-        if (requiresFacility && !isNetworkAdmin && !assignedFacility) {
+        if (requiresFacility && canSelectFacility && !selectedFacility) return;
+        if (requiresFacility && !canSelectFacility && !assignedFacility) {
             setRows([]);
             setError("Your account does not have an assigned facility.");
             setLoading(false);
@@ -251,7 +252,7 @@ export default function ResourcePage({
         optionsLoading,
         requiresFacility,
         requiresMedicine,
-        isNetworkAdmin,
+        canSelectFacility,
         selectedFacility,
         selectedMedicine,
         assignedFacility,
@@ -275,7 +276,7 @@ export default function ResourcePage({
                 }
             />
 
-            {(requiresFacility && isNetworkAdmin) && (
+            {(requiresFacility && canSelectFacility) && (
                 <Card>
                     <div className="filter-field">
                         <label htmlFor="facility-selector">

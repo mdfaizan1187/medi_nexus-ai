@@ -1088,3 +1088,47 @@ tbody tr:hover {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+/* Guest demo access */
+.demo-mode-indicator {
+    margin: 12px 16px;
+    padding: 9px 10px;
+    border: 1px solid rgba(245, 158, 11, .35);
+    border-radius: 8px;
+    background: rgba(245, 158, 11, .10);
+    color: #b7791f;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .7px;
+    text-align: center;
+}
+
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0 12px;
+    color: #9aa8b5;
+    font-size: 9px;
+    font-weight: 700;
+}
+
+.login-divider::before,
+.login-divider::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: #e8edf2;
+}
+
+.demo-login-button {
+    width: 100%;
+    min-height: 43px;
+}
+
+.demo-login-note {
+    margin-top: 10px;
+    text-align: center;
+    color: #94a2af;
+    font-size: 9px;
+}

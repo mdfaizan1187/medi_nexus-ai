@@ -97,3 +97,32 @@ pytest -q
 - Treat incoming procurement and transfers consistently in inventory position.
 - Keep simulation runs separate from live inventory.
 - Require human approval for physical transfers and procurement.
+
+
+## Guest Demo Mode
+
+Guest demo access is disabled by default. To enable it, configure these backend
+environment variables (for example, in Render):
+
+- `DEMO_MODE_ENABLED=True`
+- `DEMO_TOKEN_SECRET=<random secret of at least 32 characters>`
+- `DEMO_TOKEN_TTL_SECONDS=7200`
+
+Generate a secret with:
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+The guest session is issued by `POST /api/v1/demo/session`. Demo tokens are
+signed by the backend, expire automatically, and use the separate
+`demo_viewer` role. They do not create a Supabase user or profile.
+
+Guest API access is restricted to an explicit list of read endpoints. Supplier
+and alert endpoints are not available in demo mode. Demo inventory, facility,
+medicine, and consumption responses are projected to a limited set of fields.
+Guest simulations return a result without inserting into `simulation_runs`.
+All other guest write requests are rejected by backend middleware.
+
+Keep `DEMO_TOKEN_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` on the backend only.
+Never place either secret in frontend environment variables or commit them.

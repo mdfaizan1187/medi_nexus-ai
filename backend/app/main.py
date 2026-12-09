@@ -1,12 +1,15 @@
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.core.demo import verify_demo_token
 
 from app.api.routes import (
     auth,
+    demo,
     facilities,
     medicines,
     inventory,
@@ -31,6 +34,7 @@ def register_routes(app: FastAPI) -> None:
 
     routers = [
         auth.router,
+        demo.router,
         facilities.router,
         medicines.router,
         inventory.router,
@@ -83,6 +87,47 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def enforce_demo_access(request: Request, call_next):
+        authorization = request.headers.get("Authorization", "")
+        if authorization.startswith("Bearer demo."):
+            token = authorization[len("Bearer "):].strip()
+            if verify_demo_token(token) is None:
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Invalid or expired demo token."},
+                )
+
+            method = request.method.upper()
+            path = request.url.path
+            allowed_get_paths = (
+                "/api/v1/facilities",
+                "/api/v1/medicines",
+                "/api/v1/inventory/batches",
+                "/api/v1/inventory/summary",
+                "/api/v1/consumption",
+                "/api/v1/forecasting/predict",
+                "/api/v1/forecasting/metrics",
+                "/api/v1/expiry/assess",
+                "/api/v1/redistribution/network-stock",
+                "/api/v1/procurement/recommendation",
+                "/api/v1/decision/facility",
+                "/api/v1/analytics/network",
+            )
+            allowed_read = method in {"GET", "HEAD"} and any(
+                path == allowed or path.startswith(allowed + "/")
+                for allowed in allowed_get_paths
+            )
+            allowed_simulation = method == "POST" and path == "/api/v1/simulations"
+
+            if not (allowed_read or allowed_simulation or method == "OPTIONS"):
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Demo mode is read-only. This endpoint is unavailable."},
+                )
+
+        return await call_next(request)
 
     register_home_route(app)
     register_routes(app)

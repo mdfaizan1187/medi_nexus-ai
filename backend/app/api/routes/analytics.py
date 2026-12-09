@@ -11,12 +11,22 @@ def facility_analytics(facility_id: str, profile: dict = Depends(get_current_pro
 
 @router.get("/network")
 def network_analytics(profile: dict = Depends(get_current_profile)):
-    if profile["role"] != NETWORK_ADMIN:
+    if profile["role"] not in {NETWORK_ADMIN, "demo_viewer"}:
         raise __import__("fastapi").HTTPException(status_code=403, detail="Network admin only")
     facilities = Repository("facilities").list()
     batches = Repository("inventory_batches").list()
-    return {
+    medicines = Repository("medicines").list()
+    summary = {
         "facility_count": len(facilities),
         "batch_count": len(batches),
         "total_available_units": sum(int(b.get("quantity_available") or 0) for b in batches),
     }
+    if profile["role"] == "demo_viewer":
+        # Aggregate metrics only; no facility, staff, or supplier records are returned.
+        medicine_count = len(Repository("medicines").list())
+        summary.update({
+            "total_facilities": summary["facility_count"],
+            "total_batches": summary["batch_count"],
+            "total_medicines": medicine_count,
+        })
+    return summary

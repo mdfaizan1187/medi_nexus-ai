@@ -9,6 +9,17 @@ PROCUREMENT_OFFICER = "procurement_officer"
 VALID_ROLES = {NETWORK_ADMIN, FACILITY_MANAGER, INVENTORY_OFFICER, PROCUREMENT_OFFICER}
 
 def get_current_profile(user: dict = Depends(get_current_user)) -> dict:
+    if user.get("is_demo"):
+        return {
+            "id": "demo-viewer",
+            "auth_user_id": "demo-viewer",
+            "full_name": "Guest Demo",
+            "email": None,
+            "role": "demo_viewer",
+            "facility_id": None,
+            "is_active": True,
+            "is_demo": True,
+        }
     try:
         response = (get_supabase_client().table("profiles")
             .select("id,auth_user_id,full_name,email,role,facility_id,is_active")
@@ -36,5 +47,7 @@ def require_roles(*roles: str):
     return checker
 
 def assert_facility_access(profile: dict, facility_id: str) -> None:
+    if profile.get("role") == "demo_viewer":
+        return
     if profile["role"] != NETWORK_ADMIN and str(profile["facility_id"]) != str(facility_id):
         raise HTTPException(status_code=403, detail="Access denied for this facility")

@@ -26,3 +26,15 @@ The UI is organized into dashboard, facilities, medicines, inventory, consumptio
 - Never expose `SUPABASE_SERVICE_ROLE_KEY`.
 - Authorization must be enforced by FastAPI; hiding navigation is not security.
 - Inventory mutations must use backend transactional endpoints with ledger updates and revalidation.
+
+
+## Guest Demo Mode
+
+The login page includes **Explore Demo**. It requests a short-lived guest token
+from the backend and stores it in the current browser tab's `sessionStorage`.
+The guest role is `demo_viewer`; it is not a staff role and does not use a
+Supabase account. The sidebar displays **DEMO MODE · READ ONLY**.
+
+Demo access requires the backend settings documented in `backend/README.md`.
+Supplier and alert pages are hidden for guests, and the backend independently
+rejects guest requests to endpoints outside the demo read allowlist.

@@ -19,6 +19,7 @@ export default function Simulations() {
     const { profile } = useAuth();
 
     const isNetworkAdmin = profile?.role === "network_admin";
+    const canSelectFacility = isNetworkAdmin || profile?.role === "demo_viewer";
 
     const [facilities, setFacilities] = useState<Row[]>([]);
     const [medicines, setMedicines] = useState<Row[]>([]);
@@ -59,7 +60,7 @@ export default function Simulations() {
                     }
                 }
 
-                if (isNetworkAdmin) {
+                if (canSelectFacility) {
                     const facilityRows = await getList(endpoints.facilities);
 
                     if (active) {
@@ -86,7 +87,7 @@ export default function Simulations() {
         return () => {
             active = false;
         };
-    }, [isNetworkAdmin, profile?.facility_id]);
+    }, [canSelectFacility, isNetworkAdmin, profile?.facility_id]);
 
     async function runSimulation(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -126,7 +127,9 @@ export default function Simulations() {
                 <PageTitle
                     eyebrow="INTELLIGENCE"
                     title="Scenario simulations"
-                    subtitle="Explore isolated what-if scenarios without changing live inventory."
+                    subtitle={profile?.role === "demo_viewer"
+                        ? "Explore temporary what-if scenarios. Demo simulations are not saved."
+                        : "Explore isolated what-if scenarios without changing live inventory."}
                 />
                 <Card>
                     <LoadingState />
@@ -140,7 +143,9 @@ export default function Simulations() {
             <PageTitle
                 eyebrow="INTELLIGENCE"
                 title="Scenario simulations"
-                subtitle="Explore isolated what-if scenarios without changing live inventory."
+                subtitle={profile?.role === "demo_viewer"
+                        ? "Explore temporary what-if scenarios. Demo simulations are not saved."
+                        : "Explore isolated what-if scenarios without changing live inventory."}
             />
 
             <Card>
@@ -165,7 +170,7 @@ export default function Simulations() {
                         />
                     </label>
 
-                    {isNetworkAdmin ? (
+                    {canSelectFacility ? (
                         <label>
                             Facility
                             <select
