@@ -15,3 +15,13 @@ class ConsumptionCreate(BaseModel):
     medicine_id: str
     consumption_date: date
     quantity_consumed: int = Field(gt=0)
+
+
+class StockAdjustmentCreate(BaseModel):
+    facility_id: str
+    batch_id: str
+    adjustment_type: str = Field(
+        pattern="^(adjustment_in|adjustment_out)$"
+    )
+    quantity: float = Field(gt=0, allow_inf_nan=False)
+    reason: str = Field(min_length=3, max_length=500)

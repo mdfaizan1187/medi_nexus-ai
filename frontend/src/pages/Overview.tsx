@@ -1,14 +1,102 @@
 import { useCallback, useEffect, useState } from "react";
-import { Activity, AlertTriangle, ArrowUpRight, Building2, Boxes, Pill, RefreshCw, ShieldCheck, TrendingUp } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, Bar } from "recharts";
+import {
+  Activity, AlertTriangle, Boxes, Building2, Pill, RefreshCw,
+  ShieldCheck, TrendingUp,
+} from "lucide-react";
 import { getSummary, getErrorMessage } from "../api/client";
 import { endpoints } from "../api/endpoints";
-import { Button, Card, ErrorState, LoadingState, MetricCard, PageTitle, StatusPill } from "../components/UI";
-const trend=[{day:"Mon",demand:42,stock:76},{day:"Tue",demand:48,stock:73},{day:"Wed",demand:45,stock:70},{day:"Thu",demand:56,stock:68},{day:"Fri",demand:51,stock:65},{day:"Sat",demand:61,stock:62},{day:"Sun",demand:58,stock:60}];
-export default function Overview(){
- const [data,setData]=useState<Record<string,unknown>>({});const [loading,setLoading]=useState(true);const [error,setError]=useState("");
- const load=useCallback(async()=>{setLoading(true);setError("");try{setData(await getSummary(endpoints.analytics));}catch(e){setError(getErrorMessage(e));}finally{setLoading(false);}},[]);
- useEffect(()=>{load();},[load]);
- const metrics=[["Facilities",data.total_facilities??data.facility_count??data.facilities_count??"—","Registered healthcare facilities",Building2,"blue"],["Medicines",data.total_medicines??data.medicine_count??data.medicines_count??"—","Active medicine catalogue",Pill,"violet"],["Inventory batches",data.total_batches??data.batch_count??data.inventory_batches??"—","Tracked stock batches",Boxes,"teal"],["Open alerts",data.open_alerts??data.alerts_count??"—","Require review",AlertTriangle,"amber"]] as const;
- return <><PageTitle eyebrow="NETWORK OVERVIEW" title="Good day. Here's your network." subtitle="A live view of medicine availability, supply risk and operational activity." action={<Button variant="secondary" onClick={load}><RefreshCw size={15}/> Refresh data</Button>}/>{error&&<ErrorState message={error} onRetry={load}/>}<div className="metrics-grid">{metrics.map(([label,value,detail,Icon,tone])=><MetricCard key={label} label={label} value={loading?"…":String(value)} detail={detail} icon={Icon} tone={tone}/>)}</div><div className="dashboard-grid"><Card className="chart-card"><div className="card-heading"><div><h3>Supply pulse</h3><p>Illustrative weekly trend · replace with live analytics series</p></div><span className="chart-legend"><i/> Demand <i className="legend-blue"/> Stock index</span></div>{loading?<LoadingState/>:<ResponsiveContainer width="100%" height={260}><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f5"/><XAxis dataKey="day" axisLine={false} tickLine={false}/><YAxis axisLine={false} tickLine={false}/><Tooltip/><Line type="monotone" dataKey="demand" stroke="#12a594" strokeWidth={3} dot={false}/><Line type="monotone" dataKey="stock" stroke="#5b8def" strokeWidth={3} dot={false}/></LineChart></ResponsiveContainer>}</Card><Card className="risk-card"><div className="card-heading"><div><h3>Network attention</h3><p>Items to review</p></div><ShieldCheck size={20} className="muted-icon"/></div><div className="risk-row"><span className="risk-icon danger"><AlertTriangle size={17}/></span><div><strong>Stockout risk</strong><small>Review critical forecast alerts</small></div><StatusPill value="Review"/></div><div className="risk-row"><span className="risk-icon warning"><Boxes size={17}/></span><div><strong>Expiry exposure</strong><small>Review near-expiry batches</small></div><StatusPill value="Monitor"/></div><div className="risk-row"><span className="risk-icon success"><ArrowUpRight size={17}/></span><div><strong>Redistribution</strong><small>Check available transfer proposals</small></div><StatusPill value="Ready"/></div><div className="risk-footer">Risk items populate from connected intelligence endpoints.</div></Card><Card className="chart-card"><div className="card-heading"><div><h3>Operational snapshot</h3><p>Network activity overview</p></div><Activity size={19} className="muted-icon"/></div><ResponsiveContainer width="100%" height={220}><BarChart data={[{name:"Forecast",value:0},{name:"Expiry",value:0},{name:"Transfers",value:0},{name:"Orders",value:0}]}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#edf1f5"/><XAxis dataKey="name" axisLine={false} tickLine={false}/><YAxis axisLine={false} tickLine={false}/><Tooltip/><Bar dataKey="value" fill="#12a594" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer><p className="chart-note">Operational counts will populate as the corresponding analytics API is connected.</p></Card><Card className="insight-card"><div className="insight-icon"><TrendingUp size={22}/></div><div><div className="eyebrow">INTELLIGENCE WORKFLOW</div><h3>From prediction to action</h3><p>Review forecast risks, evaluate safe surplus, then route proposed actions through human approval. MediNexus never performs physical transfers or purchases autonomously.</p></div></Card></div></>;
+import { useAuth } from "../context/AuthContext";
+import {
+  Button, Card, ErrorState, LoadingState, MetricCard, PageTitle,
+} from "../components/UI";
+
+type DashboardData = Record<string, unknown>;
+
+function metric(data: DashboardData, ...keys: string[]): string {
+  for (const key of keys) {
+    const value = data[key];
+    if (value !== undefined && value !== null) return String(value);
+  }
+  return "—";
+}
+
+export default function Overview() {
+  const { profile } = useAuth();
+  const [data, setData] = useState<DashboardData>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const isNetworkView = profile?.role === "network_admin" || profile?.role === "demo_viewer";
+      const path = isNetworkView ? endpoints.analytics : "/analytics/facility";
+      if (!isNetworkView && !profile?.facility_id) {
+        throw new Error("Your account does not have an assigned facility.");
+      }
+      const response = await getSummary(path + (isNetworkView ? "" : `?facility_id=${encodeURIComponent(profile!.facility_id!)}`));
+      setData(response);
+    } catch (err) {
+      setData({});
+      setError(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }, [profile?.role, profile?.facility_id]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const isNetworkView = profile?.role === "network_admin" || profile?.role === "demo_viewer";
+  const metrics = isNetworkView
+    ? [
+        ["Facilities", metric(data, "total_facilities", "facility_count"), "Facilities in the network", Building2, "blue"],
+        ["Medicines", metric(data, "total_medicines", "medicine_count"), "Medicine catalogue entries", Pill, "violet"],
+        ["Inventory batches", metric(data, "total_batches", "batch_count"), "Tracked inventory batches", Boxes, "teal"],
+        ["Available units", metric(data, "total_available_units"), "Reported physical availability", Activity, "amber"],
+      ] as const
+    : [
+        ["Inventory batches", metric(data, "batch_count"), "Batches at your facility", Boxes, "blue"],
+        ["Active batches", metric(data, "active_batch_count"), "Currently active batches", ShieldCheck, "teal"],
+        ["Available units", metric(data, "total_available_units"), "Units in active batches", Pill, "violet"],
+      ] as const;
+
+  return (
+    <>
+      <PageTitle
+        eyebrow="NETWORK OVERVIEW"
+        title="Medicine supply overview"
+        subtitle="Operational indicators from your authorized MediNexus data."
+        action={<Button variant="secondary" onClick={load} disabled={loading}><RefreshCw size={15} /> Refresh data</Button>}
+      />
+      {error && <ErrorState message={error} onRetry={load} />}
+      <div className="metrics-grid">
+        {metrics.map(([label, value, detail, Icon, tone]) => (
+          <MetricCard key={label} label={label} value={loading ? "…" : value} detail={detail} icon={Icon} tone={tone} />
+        ))}
+      </div>
+      {loading ? <Card><LoadingState /></Card> : !error && (
+        <div className="dashboard-grid">
+          <Card className="risk-card">
+            <div className="card-heading">
+              <div><h3>Operational attention</h3><p>Recommended review sequence</p></div>
+              <AlertTriangle size={20} className="muted-icon" />
+            </div>
+            <div className="risk-row"><span className="risk-icon danger"><AlertTriangle size={17} /></span><div><strong>Stockout exposure</strong><small>Review medicine forecasts and usable stock.</small></div></div>
+            <div className="risk-row"><span className="risk-icon warning"><Boxes size={17} /></span><div><strong>Expiry exposure</strong><small>Prioritize near-expiry batches using FEFO.</small></div></div>
+            <div className="risk-row"><span className="risk-icon success"><TrendingUp size={17} /></span><div><strong>Redistribution opportunity</strong><small>Compare eligible surplus with facility shortages.</small></div></div>
+            <p className="chart-note">These are workflow prompts, not live alert counts. Open the corresponding intelligence modules to review data-backed results.</p>
+          </Card>
+          <Card className="insight-card">
+            <div className="insight-icon"><TrendingUp size={22} /></div>
+            <div>
+              <div className="eyebrow">DECISION WORKFLOW</div>
+              <h3>From prediction to action</h3>
+              <p>Review demand forecasts, validate expiry-aware transferable stock, and route procurement or redistribution actions through human approval. Simulations do not change live inventory.</p>
+            </div>
+          </Card>
+        </div>
+      )}
+    </>
+  );
 }

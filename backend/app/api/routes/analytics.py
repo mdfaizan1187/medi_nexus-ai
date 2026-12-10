@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from app.core.permissions import get_current_profile, assert_facility_access, NETWORK_ADMIN
 from app.services.analytics import facility_dashboard
+from app.services.inventory import list_batches
 from app.services.repository import Repository
 
 router = APIRouter(prefix="/analytics", tags=["Analytics"])
@@ -16,10 +17,17 @@ def network_analytics(profile: dict = Depends(get_current_profile)):
     facilities = Repository("facilities").list()
     batches = Repository("inventory_batches").list()
     medicines = Repository("medicines").list()
+    eligible_units = 0.0
+    for facility in facilities:
+        scoped_batches = list_batches(profile, str(facility["id"]))
+        eligible_units += sum(
+            float(batch.get("eligible_quantity") or 0)
+            for batch in scoped_batches
+        )
     summary = {
         "facility_count": len(facilities),
         "batch_count": len(batches),
-        "total_available_units": sum(int(b.get("quantity_available") or 0) for b in batches),
+        "total_available_units": eligible_units,
     }
     if profile["role"] == "demo_viewer":
         # Aggregate metrics only; no facility, staff, or supplier records are returned.
